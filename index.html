@@ -7,10 +7,37 @@
 <style>
   :root {
     --bg: #f6f6f3; --panel: #fff; --ink: #1c1c1e; --muted: #6e6e73; --line: #e4e4df;
-    --between: #d1345b; --self: #a3a8ae;
+    --between: #d1345b; --self: #a3a8ae; --other: #c8c8c8; --area: #d9d9d4; --grid: #eee;
+    --btn: #fff; --hover: #f1f1ee; --tip: #1c1c1e; --tip-ink: #fff; --head-bg: transparent; --head-ink: var(--ink);
+    --font: system-ui, -apple-system, "Segoe UI", sans-serif; --font-head: var(--font);
+  }
+  [data-theme="dark"] {
+    --bg: #0e1014; --panel: #161a21; --ink: #e9eaee; --muted: #9399a3; --line: #262b34;
+    --between: #ff4d6d; --self: #4d5562; --other: #3d434d; --area: #2c323c; --grid: #20252d;
+    --btn: #1d222a; --hover: #1f242c; --tip: #e9eaee; --tip-ink: #111; --head-ink: var(--ink);
+  }
+  [data-theme="yachay"] {
+    --bg: #f4f4f4; --panel: #fff; --ink: #1b2b3c; --muted: #5d6b78; --line: #dde3e8;
+    --between: #e63946; --self: #a9b8c4; --other: #c9d3db; --area: #cfe4f2; --grid: #edf1f4;
+    --btn: #fff; --hover: #eef5fa; --tip: #1d4f7c; --tip-ink: #fff; --head-bg: #26649a; --head-ink: #fff;
+    --font: "Inter", system-ui, sans-serif; --font-head: "Roboto Slab", Georgia, serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  body { margin: 0; font: 14px/1.45 var(--font); background: var(--bg); color: var(--ink); }
+  header { background: var(--head-bg); color: var(--head-ink); position: relative; }
+  header p { color: inherit !important; opacity: .75; }
+  h1, h2 { font-family: var(--font-head); }
+  [data-theme="yachay"] header { padding: 14px 20px; margin-bottom: 12px; border-bottom: 4px solid #2ed3e6; }
+  [data-theme="yachay"] main { height: calc(100vh - 92px); }
+  [data-theme="yachay"] h1 { text-transform: uppercase; letter-spacing: .01em; }
+  [data-theme="yachay"] h2 { color: #26649a; }
+  [data-theme="yachay"] .kpi b { color: #26649a; font-family: var(--font-head); }
+  [data-theme="yachay"] .kpi.hl b { color: var(--between); }
+  [data-theme="yachay"] .seg button.on { background: #26649a; border-color: #26649a; }
+  [data-theme="dark"] #bigyear { color: #fff; }
+  .themes { position: absolute; right: 20px; top: 14px; display: flex; gap: 4px; }
+  .themes button { font: 12px var(--font); border: 1px solid var(--line); background: var(--btn); color: var(--ink); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+  .themes button.on { outline: 2px solid var(--between); }
   header { padding: 14px 20px 10px; }
   h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
   header p { margin: 2px 0 0; color: var(--muted); }
@@ -18,21 +45,21 @@
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
   #viz { position: relative; overflow: hidden; display: flex; flex-direction: column; }
   .controls { display: flex; gap: 16px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .controls button, .seg button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .controls button, .seg button { font: inherit; color: var(--ink); border: 1px solid var(--line); background: var(--btn); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
   .controls button:hover, .seg button:hover { border-color: #bbb; }
   #play { width: 36px; }
   .seg { display: inline-flex; }
   .seg button { border-radius: 0; }
   .seg button:first-child { border-radius: 6px 0 0 6px; }
   .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
-  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seg button.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
   #year { width: 220px; accent-color: var(--ink); }
   label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
   label.chk input { accent-color: var(--between); width: 16px; height: 16px; }
   svg#graph { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; }
   #bigyear { position: absolute; left: 18px; top: 52px; font-size: 64px; font-weight: 700; color: #000; opacity: .07; pointer-events: none; font-variant-numeric: tabular-nums; }
   #modehint { position: absolute; left: 22px; top: 128px; color: var(--muted); font-size: 12px; pointer-events: none; }
-  .edgekey { position: absolute; right: 12px; bottom: 10px; background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); }
+  .edgekey { position: absolute; right: 12px; bottom: 10px; background: var(--panel); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); }
   .edgekey i { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin: 0 4px 0 10px; }
   aside { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
   aside .card { padding: 12px 14px; }
@@ -43,23 +70,26 @@
   .kpi.hl b { color: var(--between); }
   .chart-title { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .legend div { display: flex; gap: 8px; align-items: center; padding: 2px 4px; border-radius: 4px; cursor: pointer; font-size: 12px; }
-  .legend div:hover { background: #f1f1ee; }
+  .legend div:hover { background: var(--hover); }
   .legend div.dim { opacity: .35; }
   .legend .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .legend .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
   ol.top { margin: 0; padding-left: 18px; font-size: 12px; }
   ol.top li { margin-bottom: 4px; cursor: default; }
   ol.top small { color: var(--muted); }
-  #tip { position: fixed; pointer-events: none; background: #1c1c1e; color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 12px; max-width: 320px; opacity: 0; transition: opacity .1s; z-index: 10; }
-  #tip small { color: #c7c7cc; }
+  #tip { position: fixed; pointer-events: none; background: var(--tip); color: var(--tip-ink); padding: 8px 10px; border-radius: 6px; font-size: 12px; max-width: 320px; opacity: 0; transition: opacity .1s; z-index: 10; }
+  #tip small { opacity: .75; }
   .link { transition: opacity .2s; }
-  .node { stroke: #fff; stroke-width: .6; cursor: pointer; }
+  .node { stroke: var(--panel); stroke-width: .6; cursor: pointer; }
   .faded { opacity: .06 !important; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } #viz { height: 70vh; } }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
 <header>
+  <div class="themes"><button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="yachay">Yachay</button></div>
   <h1>Citation islands: does Yachay Tech research build on itself?</h1>
   <p>Citations between Yachay Tech documents (Scopus, 2014–2027). Node = paper · edge = citing → cited · color = Louvain community.</p>
 </header>
@@ -110,12 +140,16 @@ const D = window.GRAPH;
 const YEARS = d3.range(2014, 2028);
 const nodes = D.nodes, links = D.links;
 const N_COLORED = D.community_labels.length;
-// Tableau10 without its red, which is reserved for non-shared-author edges
-const PALETTE = ["#4e79a7", "#f28e2c", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#3b3b98", "#86bcb6"];
-const color = c => c < N_COLORED ? PALETTE[c] : "#c8c8c8";
+// community palettes per theme; red is never used, it is reserved for non-shared-author edges
+const PALETTES = {
+  light:  ["#4e79a7", "#f28e2c", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#3b3b98", "#86bcb6"],
+  dark:   ["#6ea8ff", "#ffa94d", "#63e6be", "#8ce99a", "#ffe066", "#da77f2", "#faa2c1", "#c0a080", "#91a7ff", "#66d9e8"],
+  yachay: ["#26649a", "#f2a900", "#19a59a", "#2ed3e6", "#7a5195", "#8fbf3f", "#1a3a5c", "#ef8a62", "#5b8db8", "#9c755f"],
+};
+const color = c => c < N_COLORED ? PALETTES[state.theme][c] : "var(--other)";
 const label = c => c < N_COLORED ? D.community_labels[c] : "smaller community";
 const q = new URLSearchParams(location.search);  // e.g. ?year=2021&mode=year&hide=1 to open a given view
-const state = { year: +(q.get("year") || 2027), mode: q.get("mode") || "cum", hideSelf: q.get("hide") === "1", focus: null, timer: null };
+const state = { year: +(q.get("year") || 2027), mode: q.get("mode") || "cum", hideSelf: q.get("hide") === "1", focus: null, timer: null, theme: q.get("theme") || "light" };
 
 // --- static layout: computed once over the whole network, so a paper never moves when the year changes
 const sim = d3.forceSimulation(nodes)
@@ -166,11 +200,12 @@ function update() {
 
   gNodes.selectAll("circle").data(visN, n => n.id).join(
     enter => enter.append("circle").attr("class", "node").attr("r", 0)
-      .attr("cx", n => n.x).attr("cy", n => n.y).attr("fill", n => color(n.c))
+      .attr("cx", n => n.x).attr("cy", n => n.y)
       .on("mouseenter", hover).on("mousemove", moveTip).on("mouseleave", unhover),
     update => update,
     exit => exit.transition(t).attr("r", 0).remove()
-  ).transition(t).attr("r", r)
+  ).style("fill", n => color(n.c))
+   .transition(t).attr("r", r)
    .attr("opacity", n => !focusOk(n) ? 0.06 : linked.has(n.id) ? 1 : 0.15);
 
   // KPIs
@@ -219,16 +254,16 @@ const xS = d3.scaleLinear().domain([2014, 2027]).range([mg.l, W - mg.r]);
 function frame(sel, h, y, fmt) {
   const s = d3.select(sel).attr("viewBox", [0, 0, W, h]);
   s.append("g").attr("transform", `translate(0,${h - mg.b})`).call(d3.axisBottom(xS).ticks(7).tickFormat(d3.format("d")).tickSizeOuter(0))
-    .call(g => g.selectAll("text").attr("font-size", 10).attr("fill", "#6e6e73")).call(g => g.selectAll("line,path").attr("stroke", "#ccc"));
+    .call(g => g.selectAll("text").attr("font-size", 10).style("fill", "var(--muted)")).call(g => g.selectAll("line,path").style("stroke", "var(--line)"));
   s.append("g").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(fmt).tickSize(-(W - mg.l - mg.r)))
-    .call(g => g.select(".domain").remove()).call(g => g.selectAll("line").attr("stroke", "#eee"))
-    .call(g => g.selectAll("text").attr("font-size", 10).attr("fill", "#6e6e73"));
-  s.append("line").attr("class", "marker").attr("y1", mg.t).attr("y2", h - mg.b).attr("stroke", "#1c1c1e").attr("stroke-dasharray", "2,2");
+    .call(g => g.select(".domain").remove()).call(g => g.selectAll("line").style("stroke", "var(--grid)"))
+    .call(g => g.selectAll("text").attr("font-size", 10).style("fill", "var(--muted)"));
+  s.append("line").attr("class", "marker").attr("y1", mg.t).attr("y2", h - mg.b).style("stroke", "var(--ink)").attr("stroke-dasharray", "2,2");
   return s;
 }
 const yT = d3.scaleLinear().domain([0, 1500]).range([90 - mg.b, mg.t]);
 frame("#c-total", 90, yT, d3.format("~s"))
-  .append("path").datum(stats).attr("fill", "#d9d9d4")
+  .append("path").datum(stats).style("fill", "var(--area)")
   .attr("d", d3.area().x(d => xS(d.y)).y0(yT(0)).y1(d => yT(d.cum)));
 const yS = d3.scaleLinear().domain([0, 0.1]).range([100 - mg.b, mg.t]);
 const cs = frame("#c-share", 100, yS, d3.format(".0%"));
@@ -240,11 +275,12 @@ function drawMarker() { d3.selectAll(".marker").attr("x1", xS(state.year)).attr(
 
 // --- legend
 const legend = d3.select("#legend");
-legend.selectAll("div").data(d3.range(N_COLORED)).join("div")
+const drawLegend = () => legend.selectAll("div").data(d3.range(N_COLORED)).join("div")
   .html(c => `<span class="sw" style="background:${color(c)}"></span>${label(c)}<span class="n">${D.community_sizes[c]}</span>`)
   .on("click", (e, c) => { state.focus = state.focus === c ? null : c;
     legend.selectAll("div").classed("dim", d => state.focus !== null && d !== state.focus); update(); });
-legend.append("p").style("font-size", "11px").style("color", "#6e6e73").style("margin", "6px 4px 0")
+drawLegend();
+legend.append("p").style("font-size", "11px").style("color", "var(--muted)").style("margin", "6px 4px 0")
   .text(`+ ${D.n_communities - N_COLORED} smaller communities (grey) · modularity Q = ${D.modularity}`);
 
 // --- controls
@@ -264,9 +300,16 @@ d3.select("#play").on("click", () => {
 });
 function stop() { clearInterval(state.timer); state.timer = null; d3.select("#play").text("▶"); }
 
+function setTheme(t) {
+  state.theme = t;
+  document.documentElement.dataset.theme = t;
+  d3.selectAll(".themes button").classed("on", function () { return this.dataset.t === t; });
+  drawLegend(); update();
+}
+d3.selectAll(".themes button").on("click", e => setTheme(e.target.dataset.t));
 d3.select("#hideself").property("checked", state.hideSelf);
 d3.selectAll("#mode button").classed("on", function () { return this.dataset.m === state.mode; });
-update();
+setTheme(state.theme);
 </script>
 </body>
 </html>
