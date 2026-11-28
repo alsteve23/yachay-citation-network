@@ -18,5 +18,5 @@ Open `index.html` in a browser (no server needed). URL parameters open a given v
 ## Dashboard
 - Force layout computed once over the whole network, so papers keep their position across years.
 - Year slider with play, cumulative or annual mode, and a "hide self-citations" filter.
-- Grey edges = self-citations; red edges = citations between groups.
-- Side panel: KPIs, cumulative citations, share of citations between groups (cumulative line, per-year dots), most cited papers and community legend (click to focus).
+- Grey edges = self-citations; red edges = non-shared-author citations (no author in common).
+- Side panel: KPIs, cumulative citations, share of non-shared-author citations (cumulative line, per-year dots; no dot for the incomplete 2027), most cited papers and community legend (click to focus).

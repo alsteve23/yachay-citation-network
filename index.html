@@ -29,7 +29,7 @@
   #year { width: 220px; accent-color: var(--ink); }
   label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
   label.chk input { accent-color: var(--between); width: 16px; height: 16px; }
-  svg#graph { flex: 1; width: 100%; display: block; cursor: grab; }
+  svg#graph { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; }
   #bigyear { position: absolute; left: 18px; top: 52px; font-size: 64px; font-weight: 700; color: #000; opacity: .07; pointer-events: none; font-variant-numeric: tabular-nums; }
   #modehint { position: absolute; left: 22px; top: 128px; color: var(--muted); font-size: 12px; pointer-events: none; }
   .edgekey { position: absolute; right: 12px; bottom: 10px; background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); }
@@ -76,7 +76,7 @@
     <svg id="graph"></svg>
     <div id="bigyear"></div>
     <div id="modehint"></div>
-    <div class="edgekey">Edge:<i style="border-top:1.5px solid var(--self)"></i>self-citation<i style="border-top:2.5px solid var(--between)"></i>between groups</div>
+    <div class="edgekey">Edge:<i style="border-top:1.5px solid var(--self)"></i>self-citation (shared author)<i style="border-top:2.5px solid var(--between)"></i>non-shared author</div>
   </section>
   <aside>
     <div class="card">
@@ -84,11 +84,11 @@
       <div class="kpis">
         <div class="kpi"><b id="k-docs">–</b><span>papers</span></div>
         <div class="kpi"><b id="k-cites">–</b><span>internal citations</span></div>
-        <div class="kpi hl"><b id="k-share">–</b><span id="k-between">between groups</span></div>
+        <div class="kpi hl"><b id="k-share">–</b><span id="k-between">non-shared author</span></div>
       </div>
       <p class="chart-title">Internal citations, cumulative</p>
       <svg id="c-total" width="100%" height="90"></svg>
-      <p class="chart-title">Share of citations between groups <small>(line: cumulative · dots: per year)</small></p>
+      <p class="chart-title">Share of non-shared-author citations <small>(line: cumulative · dots: per year)</small></p>
       <svg id="c-share" width="100%" height="100"></svg>
     </div>
     <div class="card">
@@ -110,7 +110,7 @@ const D = window.GRAPH;
 const YEARS = d3.range(2014, 2028);
 const nodes = D.nodes, links = D.links;
 const N_COLORED = D.community_labels.length;
-// Tableau10 without its red, which is reserved for "between groups" edges
+// Tableau10 without its red, which is reserved for non-shared-author edges
 const PALETTE = ["#4e79a7", "#f28e2c", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#3b3b98", "#86bcb6"];
 const color = c => c < N_COLORED ? PALETTE[c] : "#c8c8c8";
 const label = c => c < N_COLORED ? D.community_labels[c] : "smaller community";
@@ -139,7 +139,7 @@ const gLinks = zoomG.append("g"), gNodes = zoomG.append("g");
 const stats = YEARS.map(y => {
   const ann = links.filter(l => l.year === y), cum = links.filter(l => l.year <= y);
   const annB = ann.filter(l => !l.self).length, cumB = cum.filter(l => !l.self).length;
-  return { y, ann: ann.length, annShare: ann.length >= 10 ? annB / ann.length : null,
+  return { y, ann: ann.length, annShare: ann.length >= 10 && y < 2027 ? annB / ann.length : null,
            cum: cum.length, cumB, cumShare: cum.length >= 10 ? cumB / cum.length : null };
 });
 
@@ -179,7 +179,7 @@ function update() {
   d3.select("#k-docs").text(visN.length.toLocaleString("en"));
   d3.select("#k-cites").text(timeL.length.toLocaleString("en"));
   d3.select("#k-share").text(timeL.length ? d3.format(".1%")(between / timeL.length) : "–");
-  d3.select("#k-between").text(`between groups (${between})`);
+  d3.select("#k-between").text(`non-shared author (${between})`);
   d3.select("#bigyear").text(state.mode === "cum" ? `≤ ${state.year}` : state.year);
   d3.select("#modehint").text(state.year === 2027 ? "2026–27 incomplete (in press)" : "");
   d3.select("#year").property("value", state.year);
@@ -189,7 +189,7 @@ function update() {
     .sort((a, b) => b[1].n - a[1].n).slice(0, 5);
   d3.select("#top").selectAll("li").data(deg, d => d[0]).join("li")
     .html(([id, v]) => { const n = nodes.find(x => x.id === id);
-      return `<span style="color:${color(n.c)}">●</span> ${n.title.slice(0, 60)}${n.title.length > 60 ? "…" : ""} <small>(${n.year}) · <b>${v.n}</b> citations, ${v.b} from other groups</small>`; });
+      return `<span style="color:${color(n.c)}">●</span> ${n.title.slice(0, 60)}${n.title.length > 60 ? "…" : ""} <small>(${n.year}) · <b>${v.n}</b> citations, ${v.b} non-shared author</small>`; });
 
   drawMarker();
 }
@@ -206,7 +206,7 @@ function hover(e, n) {
   gNodes.selectAll("circle").classed("faded", d => !nb.has(d.id));
   gLinks.selectAll("line").classed("faded", l => l.source !== n && l.target !== n);
   tip.style("opacity", 1).html(`<b>${n.title}</b><br><small>${n.author} · ${n.year} · ${n.source}</small><br>
-    Cited ${inL.length}× inside Yachay (${inL.filter(l => !l.self).length} from other groups) · ${n.scopus}× in Scopus<br>
+    Cited ${inL.length}× inside Yachay (${inL.filter(l => !l.self).length} non-shared author) · ${n.scopus}× in Scopus<br>
     <small>Community: ${label(n.c)}</small>`);
   moveTip(e);
 }
