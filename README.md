@@ -6,7 +6,7 @@ Data Visualization course, Quiz 3 (graph type 9: citations between documents).
 **Question:** between 2014 and 2027, did Yachay Tech build a shared knowledge base across research groups, or did each group grow by citing its own previous work?
 
 ## Run
-Open `index.html` in a browser (no server needed). Themes: Light / Dark / Yachay (buttons, or `?theme=dark`). URL parameters open a given view:
+Open `index.html` in a browser (no server needed). Default theme is dark; Light and Yachay are available with the buttons or `?theme=light`. URL parameters open a given view:
 `index.html?year=2021`, `?mode=year&year=2024`, `?hide=1`.
 
 ## Pipeline

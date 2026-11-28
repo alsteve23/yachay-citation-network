@@ -149,7 +149,7 @@ const PALETTES = {
 const color = c => c < N_COLORED ? PALETTES[state.theme][c] : "var(--other)";
 const label = c => c < N_COLORED ? D.community_labels[c] : "smaller community";
 const q = new URLSearchParams(location.search);  // e.g. ?year=2021&mode=year&hide=1 to open a given view
-const state = { year: +(q.get("year") || 2027), mode: q.get("mode") || "cum", hideSelf: q.get("hide") === "1", focus: null, timer: null, theme: q.get("theme") || "light" };
+const state = { year: +(q.get("year") || 2027), mode: q.get("mode") || "cum", hideSelf: q.get("hide") === "1", focus: null, timer: null, theme: q.get("theme") || "dark" };
 
 // --- static layout: computed once over the whole network, so a paper never moves when the year changes
 const sim = d3.forceSimulation(nodes)
