@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citation Islands · Yachay Tech</title>
+<style>
+  :root {
+    --bg: #f6f6f3; --panel: #fff; --ink: #1c1c1e; --muted: #6e6e73; --line: #e4e4df;
+    --between: #d1345b; --self: #a3a8ae;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 14px 20px 10px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); }
+  main { display: grid; grid-template-columns: 1fr 350px; gap: 12px; padding: 0 20px 16px; height: calc(100vh - 72px); min-height: 560px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  #viz { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .controls { display: flex; gap: 16px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .controls button, .seg button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .controls button:hover, .seg button:hover { border-color: #bbb; }
+  #play { width: 36px; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #year { width: 220px; accent-color: var(--ink); }
+  label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
+  label.chk input { accent-color: var(--between); width: 16px; height: 16px; }
+  svg#graph { flex: 1; width: 100%; display: block; cursor: grab; }
+  #bigyear { position: absolute; left: 18px; top: 52px; font-size: 64px; font-weight: 700; color: #000; opacity: .07; pointer-events: none; font-variant-numeric: tabular-nums; }
+  #modehint { position: absolute; left: 22px; top: 128px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  .edgekey { position: absolute; right: 12px; bottom: 10px; background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); }
+  .edgekey i { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin: 0 4px 0 10px; }
+  aside { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  aside .card { padding: 12px 14px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .kpi b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .kpi span { font-size: 11px; color: var(--muted); }
+  .kpi.hl b { color: var(--between); }
+  .chart-title { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .legend div { display: flex; gap: 8px; align-items: center; padding: 2px 4px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .legend div:hover { background: #f1f1ee; }
+  .legend div.dim { opacity: .35; }
+  .legend .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .legend .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  ol.top { margin: 0; padding-left: 18px; font-size: 12px; }
+  ol.top li { margin-bottom: 4px; cursor: default; }
+  ol.top small { color: var(--muted); }
+  #tip { position: fixed; pointer-events: none; background: #1c1c1e; color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 12px; max-width: 320px; opacity: 0; transition: opacity .1s; z-index: 10; }
+  #tip small { color: #c7c7cc; }
+  .link { transition: opacity .2s; }
+  .node { stroke: #fff; stroke-width: .6; cursor: pointer; }
+  .faded { opacity: .06 !important; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } #viz { height: 70vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Citation islands: does Yachay Tech research build on itself?</h1>
+  <p>Citations between Yachay Tech documents (Scopus, 2014–2027). Node = paper · edge = citing → cited · color = Louvain community.</p>
+</header>
+<main>
+  <section id="viz" class="card">
+    <div class="controls">
+      <button id="play" title="Play">▶</button>
+      <input id="year" type="range" min="2014" max="2027" step="1" value="2027">
+      <div class="seg" id="mode">
+        <button data-m="cum" class="on">Cumulative</button><button data-m="year">Annual</button>
+      </div>
+      <label class="chk"><input id="hideself" type="checkbox"> Hide self-citations</label>
+    </div>
+    <svg id="graph"></svg>
+    <div id="bigyear"></div>
+    <div id="modehint"></div>
+    <div class="edgekey">Edge:<i style="border-top:1.5px solid var(--self)"></i>self-citation<i style="border-top:2.5px solid var(--between)"></i>between groups</div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2 id="kpi-title">Network</h2>
+      <div class="kpis">
+        <div class="kpi"><b id="k-docs">–</b><span>papers</span></div>
+        <div class="kpi"><b id="k-cites">–</b><span>internal citations</span></div>
+        <div class="kpi hl"><b id="k-share">–</b><span id="k-between">between groups</span></div>
+      </div>
+      <p class="chart-title">Internal citations, cumulative</p>
+      <svg id="c-total" width="100%" height="90"></svg>
+      <p class="chart-title">Share of citations between groups <small>(line: cumulative · dots: per year)</small></p>
+      <svg id="c-share" width="100%" height="100"></svg>
+    </div>
+    <div class="card">
+      <h2>Most cited inside Yachay</h2>
+      <ol class="top" id="top"></ol>
+    </div>
+    <div class="card">
+      <h2>Largest communities <small style="text-transform:none;letter-spacing:0">(click to focus)</small></h2>
+      <div class="legend" id="legend"></div>
+    </div>
+  </aside>
+</main>
+<div id="tip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="data/graph.js"></script>
+<script>
+const D = window.GRAPH;
+const YEARS = d3.range(2014, 2028);
+const nodes = D.nodes, links = D.links;
+const N_COLORED = D.community_labels.length;
+// Tableau10 without its red, which is reserved for "between groups" edges
+const PALETTE = ["#4e79a7", "#f28e2c", "#76b7b2", "#59a14f", "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#3b3b98", "#86bcb6"];
+const color = c => c < N_COLORED ? PALETTE[c] : "#c8c8c8";
+const label = c => c < N_COLORED ? D.community_labels[c] : "smaller community";
+const q = new URLSearchParams(location.search);  // e.g. ?year=2021&mode=year&hide=1 to open a given view
+const state = { year: +(q.get("year") || 2027), mode: q.get("mode") || "cum", hideSelf: q.get("hide") === "1", focus: null, timer: null };
+
+// --- static layout: computed once over the whole network, so a paper never moves when the year changes
+const sim = d3.forceSimulation(nodes)
+  .force("link", d3.forceLink(links).id(d => d.id).distance(16).strength(0.8))
+  .force("charge", d3.forceManyBody().strength(-12).distanceMax(220))
+  .force("x", d3.forceX().strength(0.05))
+  .force("y", d3.forceY().strength(0.05))
+  .force("collide", d3.forceCollide(2.6))
+  .stop();
+for (let i = 0; i < 450; i++) sim.tick();
+
+const svg = d3.select("#graph");
+const [x0, x1] = d3.extent(nodes, d => d.x), [y0, y1] = d3.extent(nodes, d => d.y);
+const pad = 20;
+svg.attr("viewBox", [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad]);
+const zoomG = svg.append("g");
+svg.call(d3.zoom().scaleExtent([0.5, 12]).on("zoom", e => zoomG.attr("transform", e.transform)));
+const gLinks = zoomG.append("g"), gNodes = zoomG.append("g");
+
+// --- per-year statistics (independent of the self-citation filter)
+const stats = YEARS.map(y => {
+  const ann = links.filter(l => l.year === y), cum = links.filter(l => l.year <= y);
+  const annB = ann.filter(l => !l.self).length, cumB = cum.filter(l => !l.self).length;
+  return { y, ann: ann.length, annShare: ann.length >= 10 ? annB / ann.length : null,
+           cum: cum.length, cumB, cumShare: cum.length >= 10 ? cumB / cum.length : null };
+});
+
+const inTime = y => state.mode === "cum" ? y <= state.year : y === state.year;
+
+function update() {
+  const timeL = links.filter(l => inTime(l.year));
+  const visL = state.hideSelf ? timeL.filter(l => !l.self) : timeL;
+  const linked = new Set(visL.flatMap(l => [l.source.id, l.target.id]));
+  const indeg = d3.rollup(visL, v => v.length, l => l.target.id);
+  const visN = nodes.filter(n => state.mode === "cum" ? n.year <= state.year : (n.year === state.year || linked.has(n.id)));
+  const r = n => 1.8 + Math.sqrt(indeg.get(n.id) || 0) * 1.5;
+  const t = svg.transition().duration(450);
+
+  gLinks.selectAll("line").data(visL, l => l.source.id + ">" + l.target.id).join(
+    enter => enter.append("line").attr("class", "link").attr("opacity", 0)
+      .attr("x1", l => l.source.x).attr("y1", l => l.source.y).attr("x2", l => l.target.x).attr("y2", l => l.target.y)
+      .style("stroke", l => l.self ? "var(--self)" : "var(--between)")
+      .attr("stroke-width", l => l.self ? 0.5 : 1.4),
+    update => update,
+    exit => exit.transition(t).attr("opacity", 0).remove()
+  ).sort((a, b) => (a.self ? 0 : 1) - (b.self ? 0 : 1))  // red edges drawn on top
+   .transition(t).attr("opacity", l => focusOk(l.source) || focusOk(l.target) ? (l.self ? 0.45 : 0.95) : 0.04);
+
+  gNodes.selectAll("circle").data(visN, n => n.id).join(
+    enter => enter.append("circle").attr("class", "node").attr("r", 0)
+      .attr("cx", n => n.x).attr("cy", n => n.y).attr("fill", n => color(n.c))
+      .on("mouseenter", hover).on("mousemove", moveTip).on("mouseleave", unhover),
+    update => update,
+    exit => exit.transition(t).attr("r", 0).remove()
+  ).transition(t).attr("r", r)
+   .attr("opacity", n => !focusOk(n) ? 0.06 : linked.has(n.id) ? 1 : 0.15);
+
+  // KPIs
+  const between = timeL.filter(l => !l.self).length;
+  d3.select("#kpi-title").text(state.mode === "cum" ? `Network up to ${state.year}` : `Citations made in ${state.year}`);
+  d3.select("#k-docs").text(visN.length.toLocaleString("en"));
+  d3.select("#k-cites").text(timeL.length.toLocaleString("en"));
+  d3.select("#k-share").text(timeL.length ? d3.format(".1%")(between / timeL.length) : "–");
+  d3.select("#k-between").text(`between groups (${between})`);
+  d3.select("#bigyear").text(state.mode === "cum" ? `≤ ${state.year}` : state.year);
+  d3.select("#modehint").text(state.year === 2027 ? "2026–27 incomplete (in press)" : "");
+  d3.select("#year").property("value", state.year);
+
+  // top cited (in the current time window, all citations)
+  const deg = d3.rollups(timeL, v => ({ n: v.length, b: v.filter(l => !l.self).length }), l => l.target.id)
+    .sort((a, b) => b[1].n - a[1].n).slice(0, 5);
+  d3.select("#top").selectAll("li").data(deg, d => d[0]).join("li")
+    .html(([id, v]) => { const n = nodes.find(x => x.id === id);
+      return `<span style="color:${color(n.c)}">●</span> ${n.title.slice(0, 60)}${n.title.length > 60 ? "…" : ""} <small>(${n.year}) · <b>${v.n}</b> citations, ${v.b} from other groups</small>`; });
+
+  drawMarker();
+}
+
+const focusOk = n => state.focus === null || n.c === state.focus;
+
+// --- tooltip + neighbour highlight
+const tip = d3.select("#tip");
+function hover(e, n) {
+  const timeL = links.filter(l => inTime(l.year));
+  const inL = timeL.filter(l => l.target === n);
+  const nb = new Set([n.id]);
+  timeL.forEach(l => { if (l.source === n) nb.add(l.target.id); if (l.target === n) nb.add(l.source.id); });
+  gNodes.selectAll("circle").classed("faded", d => !nb.has(d.id));
+  gLinks.selectAll("line").classed("faded", l => l.source !== n && l.target !== n);
+  tip.style("opacity", 1).html(`<b>${n.title}</b><br><small>${n.author} · ${n.year} · ${n.source}</small><br>
+    Cited ${inL.length}× inside Yachay (${inL.filter(l => !l.self).length} from other groups) · ${n.scopus}× in Scopus<br>
+    <small>Community: ${label(n.c)}</small>`);
+  moveTip(e);
+}
+function moveTip(e) { tip.style("left", Math.min(e.clientX + 14, innerWidth - 340) + "px").style("top", (e.clientY + 14) + "px"); }
+function unhover() { tip.style("opacity", 0); gNodes.selectAll("circle").classed("faded", false); gLinks.selectAll("line").classed("faded", false); }
+
+// --- side charts
+const W = 320, mg = { l: 34, r: 8, t: 6, b: 18 };
+const xS = d3.scaleLinear().domain([2014, 2027]).range([mg.l, W - mg.r]);
+function frame(sel, h, y, fmt) {
+  const s = d3.select(sel).attr("viewBox", [0, 0, W, h]);
+  s.append("g").attr("transform", `translate(0,${h - mg.b})`).call(d3.axisBottom(xS).ticks(7).tickFormat(d3.format("d")).tickSizeOuter(0))
+    .call(g => g.selectAll("text").attr("font-size", 10).attr("fill", "#6e6e73")).call(g => g.selectAll("line,path").attr("stroke", "#ccc"));
+  s.append("g").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(fmt).tickSize(-(W - mg.l - mg.r)))
+    .call(g => g.select(".domain").remove()).call(g => g.selectAll("line").attr("stroke", "#eee"))
+    .call(g => g.selectAll("text").attr("font-size", 10).attr("fill", "#6e6e73"));
+  s.append("line").attr("class", "marker").attr("y1", mg.t).attr("y2", h - mg.b).attr("stroke", "#1c1c1e").attr("stroke-dasharray", "2,2");
+  return s;
+}
+const yT = d3.scaleLinear().domain([0, 1500]).range([90 - mg.b, mg.t]);
+frame("#c-total", 90, yT, d3.format("~s"))
+  .append("path").datum(stats).attr("fill", "#d9d9d4")
+  .attr("d", d3.area().x(d => xS(d.y)).y0(yT(0)).y1(d => yT(d.cum)));
+const yS = d3.scaleLinear().domain([0, 0.1]).range([100 - mg.b, mg.t]);
+const cs = frame("#c-share", 100, yS, d3.format(".0%"));
+cs.selectAll("circle").data(stats.filter(d => d.annShare !== null)).join("circle")
+  .attr("cx", d => xS(d.y)).attr("cy", d => yS(d.annShare)).attr("r", 2.2).style("fill", "var(--between)").attr("opacity", .35);
+cs.append("path").datum(stats.filter(d => d.cumShare !== null)).attr("fill", "none").style("stroke", "var(--between)").attr("stroke-width", 2)
+  .attr("d", d3.line().x(d => xS(d.y)).y(d => yS(d.cumShare)));
+function drawMarker() { d3.selectAll(".marker").attr("x1", xS(state.year)).attr("x2", xS(state.year)); }
+
+// --- legend
+const legend = d3.select("#legend");
+legend.selectAll("div").data(d3.range(N_COLORED)).join("div")
+  .html(c => `<span class="sw" style="background:${color(c)}"></span>${label(c)}<span class="n">${D.community_sizes[c]}</span>`)
+  .on("click", (e, c) => { state.focus = state.focus === c ? null : c;
+    legend.selectAll("div").classed("dim", d => state.focus !== null && d !== state.focus); update(); });
+legend.append("p").style("font-size", "11px").style("color", "#6e6e73").style("margin", "6px 4px 0")
+  .text(`+ ${D.n_communities - N_COLORED} smaller communities (grey) · modularity Q = ${D.modularity}`);
+
+// --- controls
+d3.select("#year").on("input", e => { state.year = +e.target.value; update(); });
+d3.select("#hideself").on("change", e => { state.hideSelf = e.target.checked; update(); });
+d3.selectAll("#mode button").on("click", e => {
+  state.mode = e.target.dataset.m;
+  d3.selectAll("#mode button").classed("on", function () { return this.dataset.m === state.mode; });
+  update();
+});
+d3.select("#play").on("click", () => {
+  if (state.timer) return stop();
+  if (state.year === 2027) state.year = 2014;
+  d3.select("#play").text("❚❚");
+  update();
+  state.timer = setInterval(() => { if (state.year >= 2027) return stop(); state.year++; update(); }, 1100);
+});
+function stop() { clearInterval(state.timer); state.timer = null; d3.select("#play").text("▶"); }
+
+d3.select("#hideself").property("checked", state.hideSelf);
+d3.selectAll("#mode button").classed("on", function () { return this.dataset.m === state.mode; });
+update();
+</script>
+</body>
+</html>
