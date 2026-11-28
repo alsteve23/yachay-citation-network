@@ -3,6 +3,8 @@
 Interactive dashboard of the citation network between Yachay Tech documents (Scopus export, 2014–2027).
 Data Visualization course, Quiz 3 (graph type 9: citations between documents).
 
+**Live dashboard:** https://alsteve23.github.io/yachay-citation-network/
+
 **Question:** between 2014 and 2027, did Yachay Tech build a shared knowledge base across research groups, or did each group grow by citing its own previous work?
 
 ## Run
